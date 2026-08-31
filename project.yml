@@ -1,0 +1,15 @@
+name: pdo_pool
+mode: ext
+php-version: "8.5"
+optimize: 2
+build-dir: build
+cxx-std: c++17
+
+sources:
+  - src
+
+# The compiled extension requires these Zend extensions to be loaded.
+# Zend refuses to load pdo_pool.so if any of these is missing.
+ext-deps:
+  - pdo
+  - pdo_mysql

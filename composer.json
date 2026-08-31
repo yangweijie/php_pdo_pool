@@ -1,0 +1,33 @@
+{
+    "name": "user/pdo_pool",
+    "description": "A PDO connection pool, written in TypePHP and compiled to a PHP extension.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "PdoPool\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PdoPool\\Test\\": "tests/"
+        }
+    },
+    "require-dev": {
+        "pestphp/pest": "^3.0"
+    },
+    "scripts": {
+        "test": "pest",
+        "build": "php /Volumes/data/git/php/typephp-compiler/bin/tpc.php project.yml --mode=ext -o pdo_pool"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "pestphp/pest": true
+        }
+    }
+}
