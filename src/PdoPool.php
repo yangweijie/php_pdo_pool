@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace PdoPool;
 
+use Closure;
+use PDO;
+use Throwable;
+
 /**
  * A small, dependency-free PDO connection pool.
  *
@@ -22,10 +26,10 @@ final class PdoPool
 {
     private PoolConfig $config;
 
-    /** @var \Closure(string,string,string,array):object */
-    private \Closure $factory;
+    /** @var Closure(string,string,string,array):object */
+    private Closure $factory;
 
-    private ?\Closure $closer;
+    private ?Closure $closer;
 
     /** Idle connections with the timestamp they were returned. */
     private array $idle = [];
@@ -35,20 +39,42 @@ final class PdoPool
 
     /**
      * @param PoolConfig      $config  Pool settings.
-     * @param \Closure|null    $factory Creates a connection. Signature:
+     * @param Closure|null    $factory Creates a connection. Signature:
      *     (string $dsn, string $user, string $pass, array $options): object
      *     Defaults to `new \PDO(...)`.
-     * @param \Closure|null    $closer  Optional hook called with a connection
+     * @param Closure|null    $closer  Optional hook called with a connection
      *     when the pool physically closes it (used for tests / custom cleanup).
      */
     public function __construct(
         PoolConfig $config,
-        ?\Closure $factory = null,
-        ?\Closure $closer = null,
+        ?Closure   $factory = null,
+        ?Closure   $closer = null,
     ) {
         $this->config = $config;
-        $this->factory = $factory ?? \Closure::fromCallable([$this, 'defaultFactory']);
+        $this->factory = $factory ?? static function (string $dsn, string $username, string $password, array $options): object {
+            return new PDO($dsn, $username, $password, $options);
+        };
         $this->closer = $closer;
+
+        if ($this->config->prewarm && $this->config->minConnections > 0) {
+            for ($i = 0; $i < $this->config->minConnections; $i++) {
+                try {
+                    $conn = ($this->factory)(
+                        $this->config->dsn,
+                        $this->config->username,
+                        $this->config->password,
+                        $this->config->options,
+                    );
+                } catch (Throwable $e) {
+                    throw new ConnectionException(
+                        'Failed to create PDO connection during prewarm: ' . $e->getMessage(),
+                        0,
+                        $e,
+                    );
+                }
+                $this->idle[] = ['conn' => $conn, 'since' => microtime(true)];
+            }
+        }
     }
 
     /**
@@ -86,7 +112,7 @@ final class PdoPool
                 $this->config->password,
                 $this->config->options,
             );
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new ConnectionException(
                 'Failed to create PDO connection: ' . $e->getMessage(),
                 0,
@@ -120,10 +146,10 @@ final class PdoPool
      * pool afterwards (even when the callback throws).
      *
      * @template T
-     * @param \Closure(object):T $fn
+     * @param Closure(object):T $fn
      * @return T
      */
-    public function run(\Closure $fn): mixed
+    public function run(Closure $fn): mixed
     {
         $conn = $this->get();
         try {
@@ -179,11 +205,6 @@ final class PdoPool
         ];
     }
 
-    private function defaultFactory(string $dsn, string $username, string $password, array $options): object
-    {
-        return new \PDO($dsn, $username, $password, $options);
-    }
-
     private function isHealthy(object $conn): bool
     {
         $sql = $this->config->healthCheckQuery;
@@ -193,7 +214,7 @@ final class PdoPool
         try {
             $stmt = $conn->query($sql);
             return $stmt !== false;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return false;
         }
     }

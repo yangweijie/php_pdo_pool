@@ -39,3 +39,30 @@
 ## 决策
 - README 只描述已实现行为；`minConnections` 目前仅做校验、未做预热，必须在文档中如实标注，不粉饰。
 - 不因写 README 而修改代码，避免超出请求范围。
+
+---
+
+# Session 2026-09-01 — prewarm 预热功能（已完成）
+
+## 目标
+支持在池构造时预建 minConnections 个连接，用 `prewarm` 构造参数控制开关。
+
+## 阶段
+
+### Phase 1 — 源码改动 [complete]
+- [x] PoolConfig 增加 `prewarm` 参数（第 9 位，默认 false）
+- [x] PdoPool 构造函数实现预热
+
+### Phase 2 — 编译联调 [complete]
+- [x] 用户编译 dll 并替换（第 1 次）
+- [x] 发现预热只建 1 个连接的 bug（get() 复用空闲连接所致）
+- [x] 纯 PHP 复现确认是逻辑 bug；修复为绕过 get() 直接工厂建连
+- [x] 用户再次编译（第 2 次）
+
+### Phase 3 — 测试 [complete]
+- [x] test_pool_ext.php 扩至 12 个断言用例（含 prewarm on/off）
+- [x] 全部 PASS（ALL TESTS PASSED）
+
+## 遗留
+- 版本号未设置（扩展未注册 version，composer.json/project.yml 无 version 字段）
+- 改动未 commit；README 的 "minConnections 未预热" 已知限制需同步

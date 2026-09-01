@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PdoPool;
 
+use InvalidArgumentException;
+
 /**
  * Immutable-ish configuration for a PdoPool.
  *
@@ -21,12 +23,13 @@ final class PoolConfig
         public int $maxConnections = 10,
         public int $idleTimeoutSeconds = 60,
         public string $healthCheckQuery = 'SELECT 1',
+        public bool $prewarm = false,
     ) {
         if ($maxConnections < 1) {
-            throw new \InvalidArgumentException('maxConnections must be >= 1');
+            throw new InvalidArgumentException('maxConnections must be >= 1');
         }
         if ($minConnections > $maxConnections) {
-            throw new \InvalidArgumentException('minConnections cannot exceed maxConnections');
+            throw new InvalidArgumentException('minConnections cannot exceed maxConnections');
         }
     }
 }

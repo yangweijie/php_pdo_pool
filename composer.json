@@ -1,5 +1,5 @@
 {
-    "name": "user/pdo_pool",
+    "name": "yangweijie/pdo_pool",
     "description": "A PDO connection pool, written in TypePHP and compiled to a PHP extension.",
     "type": "library",
     "license": "GPL-3.0-or-later",
